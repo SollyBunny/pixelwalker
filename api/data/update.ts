@@ -1,5 +1,5 @@
 import { URL_SERVER_GAME } from "../endpoints.js";
-import { type BlockDatum } from "./types.js";
+import { type PaletteDatum, type BlockDatum } from "./types.js";
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -145,7 +145,6 @@ async function fetchBlockData() {
 
 	const res = await fetch(`${URL_SERVER_GAME}/listblocks`);
 	const blockDataSource = v.parse(BlockDataSourceSchema, await res.json());
-	const blockData: [number, BlockDatum][] = [];
 
 	type FieldSource = (typeof blockDataSource)[number]["Fields"][number];
 	type Field = BlockDatum["fields"][number];
@@ -194,17 +193,25 @@ async function fetchBlockData() {
 		}
 	}
 
-	for (const block of blockDataSource) {
-		blockData.push([
-			block.Id,
-			{
-				palette: block.PaletteId,
-				layer: block.Layer,
-				fields: block.Fields.map(mapField),
-			},
-		]);
+	const blockData: [number, BlockDatum][] = [];
+	const paletteData = new Map<string, PaletteDatum[]>();
+	for (const blockSource of blockDataSource) {
+		const id = blockSource.Id;
+		const block = {
+			palette: blockSource.PaletteId,
+			layer: blockSource.Layer,
+			fields: blockSource.Fields.map(mapField),
+		};
+		blockData.push([id, block]);
+		const palette = paletteData.get(block.palette);
+		if (palette) palette.push({ id, layer: block.layer });
+		else paletteData.set(block.palette, [{ id, layer: block.layer }]);
 	}
 	await fs.writeFile(pathAbs("blockdata.json"), JSON.stringify(blockData));
+	await fs.writeFile(
+		pathAbs("palettedata.json"),
+		JSON.stringify(Array.from(paletteData.entries())),
+	);
 }
 
 async function updateVersion() {

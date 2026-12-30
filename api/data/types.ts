@@ -30,4 +30,8 @@ export type BlockDatum = {
 
 export type BlockData = Map<number, BlockDatum>;
 
+export type PaletteDatum = { id: number; layer: number };
+
+export type PaletteData = Map<string, PaletteDatum[]>;
+
 export type RoomTypes = string[];
