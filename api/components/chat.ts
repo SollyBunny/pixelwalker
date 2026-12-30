@@ -51,20 +51,23 @@ export class Chat implements Emitter<Events> {
 	 * @todo Currently breaks words when splitting
 	 */
 	send(message: string, direct: number | undefined = undefined, split = true) {
+		function escape(s: string) {
+			if (direct !== undefined) return `/dm #${direct} ${s}`;
+			else if (s.startsWith("/")) return "&#47;" + s.slice(1);
+			else if (s.startsWith("!")) return "&#33;" + s.slice(1);
+			return s;
+		}
 		for (let line of message.split("\n")) {
 			line = line.trim();
 			if (split) {
 				while (line.length) {
-					if (direct !== undefined) line = `/dm #${direct} ${line}`;
-					else if (line.startsWith("/")) line = "&#47;" + line.slice(1);
+					line = escape(line);
 					const part = line.slice(0, 150);
 					line = line.slice(150);
 					this.packet(part);
 				}
 			} else {
-				if (direct !== undefined) message = `/dm #${direct} ${message}`;
-				else if (message.startsWith("/")) message = "&#47;" + message.slice(1);
-				this.packet(message);
+				this.packet(escape(message));
 			}
 		}
 	}
