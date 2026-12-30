@@ -1,6 +1,7 @@
 #!/usr/bin/env -S npx tsx
 
 import { connectEnv } from "../api/bot.js";
+import { Commands } from "../api/commands.js";
 import { Chat } from "../api/components/chat.js";
 
 const { client, room } = await connectEnv();
@@ -13,3 +14,13 @@ chat.on("chat", ({ id, message, direct }) => {
 
 room.on("error", console.error);
 room.on("close", console.error);
+
+const commands = new Commands(chat);
+
+commands.add({
+	name: "echo",
+	help: "Echo back exactly what you said",
+	callback: ({ id, direct, args }) => {
+		chat.send(args, direct ? id : undefined);
+	},
+});
