@@ -4,6 +4,7 @@ import { TokenRateLimit } from "./ratelimit.js";
 import Denque from "denque";
 import WebSocket from "isomorphic-ws";
 import mitt, { Handler, type Emitter } from "mitt";
+import exitHook from 'exit-hook';
 
 export type RoomPacket = Exclude<WorldPacket["packet"], undefined>;
 
@@ -36,7 +37,12 @@ export class Room implements Emitter<Events> {
 	private constructor(roomToken: string) {
 		this.roomToken = roomToken;
 		this.ws = new WebSocket(`${URL_SERVER_SOCKET_GAME}/ws?joinKey=${roomToken}`);
-		this.ws.binaryType = "arraybuffer";
+        this.ws.binaryType = "arraybuffer";
+
+       	const ref = new WeakRef(this.ws);
+    	exitHook(() => {
+    		ref.deref()?.close();
+    	});
 
 		this.ws.addEventListener("message", (message) => {
 			const buf = new Uint8Array(message.data as ArrayBuffer);
