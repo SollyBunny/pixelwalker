@@ -2,17 +2,17 @@ import { WorldPacket } from "./data/world.js";
 import { URL_SERVER_SOCKET_GAME } from "./endpoints.js";
 import { TokenRateLimit } from "./ratelimit.js";
 import Denque from "denque";
+import exitHook from "exit-hook";
 import WebSocket from "isomorphic-ws";
-import mitt, { Handler, type Emitter } from "mitt";
-import exitHook from 'exit-hook';
+import { createNanoEvents, Handler, type Emitter } from "nanoevents";
 
 export type RoomPacket = Exclude<WorldPacket["packet"], undefined>;
 
 type Events = {
-	error: Error;
-	open: undefined;
-	close: string;
-	packet: RoomPacket;
+	error: (_: Error) => void;
+	open: () => void;
+	close: (_: string) => void;
+	packet: (_: RoomPacket) => void;
 };
 
 export enum RoomPacketPriority {
@@ -25,11 +25,10 @@ export enum RoomPacketPriority {
 }
 
 export class Room implements Emitter<Events> {
-	private emitter = mitt<Events>();
+	private emitter = createNanoEvents<Events>();
 	on = this.emitter.on;
-	off = this.emitter.off;
 	emit = this.emitter.emit;
-	all = this.emitter.all;
+	events = this.emitter.events;
 
 	roomToken: string;
 	ws: WebSocket;
@@ -37,12 +36,12 @@ export class Room implements Emitter<Events> {
 	private constructor(roomToken: string) {
 		this.roomToken = roomToken;
 		this.ws = new WebSocket(`${URL_SERVER_SOCKET_GAME}/ws?joinKey=${roomToken}`);
-        this.ws.binaryType = "arraybuffer";
+		this.ws.binaryType = "arraybuffer";
 
-       	const ref = new WeakRef(this.ws);
-    	exitHook(() => {
-    		ref.deref()?.close();
-    	});
+		const ref = new WeakRef(this.ws);
+		exitHook(() => {
+			ref.deref()?.close();
+		});
 
 		this.ws.addEventListener("message", (message) => {
 			const buf = new Uint8Array(message.data as ArrayBuffer);
@@ -73,28 +72,23 @@ export class Room implements Emitter<Events> {
 	}
 
 	static async connect(roomId: string) {
-		let onPacket: Handler<RoomPacket> | undefined;
-		let onError: Handler<Error> | undefined;
-		let onClose: Handler<string> | undefined;
-
 		const room = new Room(roomId);
+
+		let unbinds: Function[] = [];
 		try {
 			await new Promise<void>((resolve, reject) => {
-                onPacket = (packet) => {
-					if (packet.$case === "playerInitPacket") {
-						resolve();
-					}
-				};
-				onError = (error) => reject(error);
-				onClose = (message) => reject(new Error(message));
-				room.on("packet", onPacket);
-				room.on("error", onError);
-				room.on("close", onClose);
+				unbinds.push(
+					room.on("packet", (packet) => {
+						if (packet.$case === "playerInitPacket") {
+							resolve();
+						}
+					}),
+				);
+				unbinds.push(room.on("error", (error) => reject(error)));
+				unbinds.push(room.on("close", (message) => reject(new Error(message))));
 			});
 		} finally {
-			room.off("packet", onPacket);
-			room.off("error", onError);
-			room.off("close", onClose);
+			unbinds.forEach((i) => i());
 		}
 		return room;
 	}
