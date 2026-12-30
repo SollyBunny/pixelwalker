@@ -6,3 +6,7 @@ import { Chat } from "../api/components/chat.js";
 const { client, room } = await connectEnv();
 const chat = new Chat(room);
 chat.send("Hello world");
+
+chat.on("chat", ({ id, message, direct }) => {
+    console.log(`Chat ${id}${direct ? " (dm)" : ""}: ${message}`)
+})
