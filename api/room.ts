@@ -32,6 +32,7 @@ export class Room implements Emitter<Events> {
 
 	roomToken: string;
 	ws: WebSocket;
+	inited = false;
 
 	private constructor(roomToken: string) {
 		this.roomToken = roomToken;
@@ -52,7 +53,6 @@ export class Room implements Emitter<Events> {
 			}
 			this.emit("packet", packet);
 		});
-		this.ws.addEventListener("open", () => this.emit("open"));
 		this.ws.addEventListener("close", (event) => {
 			const reason = event.reason ? `: ${event.reason}` : "";
 			const unclean = !event.wasClean ? " (unclean)" : "";
@@ -66,7 +66,9 @@ export class Room implements Emitter<Events> {
 			if (packet.$case === "ping") {
 				this.send({ $case: "ping", ping: {} });
 			} else if (packet.$case === "playerInitPacket") {
-				this.send({ $case: "playerInitReceived", playerInitReceived: {} });
+				this.inited = true;
+				this.rateLimitTotal.use(1, false);
+				this.sendNow({ $case: "playerInitReceived", playerInitReceived: {} });
 			}
 		});
 	}
@@ -77,13 +79,7 @@ export class Room implements Emitter<Events> {
 		let unbinds: Function[] = [];
 		try {
 			await new Promise<void>((resolve, reject) => {
-				unbinds.push(
-					room.on("packet", (packet) => {
-						if (packet.$case === "playerInitPacket") {
-							resolve();
-						}
-					}),
-				);
+				room.ws.once("open", resolve);
 				unbinds.push(room.on("error", (error) => reject(error)));
 				unbinds.push(room.on("close", (message) => reject(new Error(message))));
 			});
@@ -93,6 +89,10 @@ export class Room implements Emitter<Events> {
 		return room;
 	}
 
+	private sendNow(packet: RoomPacket) {
+		this.ws.send(WorldPacket.encode({ packet }).finish());
+	}
+
 	private rateLimitTotal = TokenRateLimit.total(false, () => this.sendQueuesCheck());
 	private rateLimitChat = TokenRateLimit.chat(false, () => this.sendQueuesCheck());
 	private sendQueueInteractive = new Denque<RoomPacket>();
@@ -100,11 +100,13 @@ export class Room implements Emitter<Events> {
 	private sendQueueDefault = new Denque<RoomPacket>();
 	private sendQueueBackground = new Denque<RoomPacket>();
 	private sendQueuesCheck() {
+		if (!this.inited) return;
+
 		const sendPacketsFromQueue = (queue: Denque<RoomPacket>, n: number) => {
 			for (let i = 0; i < n; ++i) {
 				let packet = queue.shift();
 				if (!packet) break;
-				this.ws.send(WorldPacket.encode({ packet }).finish());
+				this.sendNow(packet);
 			}
 		};
 		sendPacketsFromQueue(
