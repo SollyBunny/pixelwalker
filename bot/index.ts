@@ -1,8 +1,8 @@
 #!/usr/bin/env -S npx tsx
 
 import { connectEnv } from "../api/bot.js";
-import { Commands } from "../api/commands.js";
 import { Chat } from "../api/components/chat.js";
+import { Commands } from "../api/components/commands.js";
 
 const { client, room } = await connectEnv();
 const chat = new Chat(room);
