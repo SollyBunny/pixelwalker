@@ -80,8 +80,8 @@ export class Room implements Emitter<Events> {
 		const room = new Room(roomId);
 		try {
 			await new Promise<void>((resolve, reject) => {
-				onPacket = (packet) => {
-					if (packet.$case === "playerInitReceived") {
+                onPacket = (packet) => {
+					if (packet.$case === "playerInitPacket") {
 						resolve();
 					}
 				};
