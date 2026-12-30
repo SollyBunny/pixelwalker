@@ -4,7 +4,7 @@ import { TokenRateLimit } from "./ratelimit.js";
 import Denque from "denque";
 import exitHook from "exit-hook";
 import WebSocket from "isomorphic-ws";
-import { createNanoEvents, Handler, type Emitter } from "nanoevents";
+import { createNanoEvents, type Emitter } from "nanoevents";
 
 export type RoomPacket = Exclude<WorldPacket["packet"], undefined>;
 
