@@ -8,5 +8,8 @@ const chat = new Chat(room);
 chat.send("Hello world");
 
 chat.on("chat", ({ id, message, direct }) => {
-    console.log(`Chat ${id}${direct ? " (dm)" : ""}: ${message}`)
-})
+	console.log(`Chat ${id}${direct ? " (dm)" : ""}: ${message}`);
+});
+
+room.on("error", console.error);
+room.on("close", console.error);
