@@ -2,6 +2,8 @@ import { type SystemMessagePacket } from "../data/world.js";
 import { type Room } from "../room.js";
 import { createNanoEvents, type Emitter } from "nanoevents";
 
+const PREFIX = "🤖 ";
+
 interface Events {
 	chat: (_: { id: number; message: string; direct: boolean }) => void;
 	system: (_: SystemMessagePacket) => void;
@@ -51,7 +53,8 @@ export class Chat implements Emitter<Events> {
 	 * @todo Currently breaks words when splitting
 	 */
 	send(message: string, direct: number | undefined = undefined, split = true) {
-		function escape(s: string) {
+        function escape(s: string) {
+            s = PREFIX + s;
 			if (direct !== undefined) return `/dm #${direct} ${s}`;
 			else if (s.startsWith("/")) return "&#47;" + s.slice(1);
 			else if (s.startsWith("!")) return "&#33;" + s.slice(1);
