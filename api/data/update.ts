@@ -149,9 +149,8 @@ async function fetchBlockData() {
 	type FieldSource = (typeof blockDataSource)[number]["Fields"][number];
 	type Field = BlockDatum["fields"][number];
 
-	function mapField(field: FieldSource): Field {
+	function mapField(field: FieldSource): [string, Field] {
 		const base = {
-			name: field.Name,
 			description: field.Description,
 			required: field.Required,
 		};
@@ -159,37 +158,50 @@ async function fetchBlockData() {
 		switch (field.Type) {
 			case "UInt32":
 			case "Int32":
-				return {
-					...base,
-					type: field.Type.toLowerCase() as "uint32" | "int32",
-					default: field.DefaultValue,
-					min: field.MinValue,
-					max: field.MaxValue,
-				};
+				return [
+					field.Name,
+					{
+						...base,
+						type: field.Type.toLowerCase() as "uint32" | "int32",
+						default: field.DefaultValue,
+						min: field.MinValue,
+						max: field.MaxValue,
+					},
+				];
 
 			case "Boolean":
-				return {
-					...base,
-					type: "boolean",
-					default: field.DefaultValue,
-				};
+				return [
+					field.Name,
+					{
+						...base,
+						type: "boolean",
+						default: field.DefaultValue,
+					},
+				];
 
 			case "String":
-				return {
-					...base,
-					type: "string",
-					pattern: field.Pattern,
-				};
+				return [
+					field.Name,
+					{
+						...base,
+						type: "string",
+						pattern: field.Pattern,
+					},
+				];
 
 			case "DrumNote[]":
 			case "PianoNote[]":
 			case "GuitarNote[]":
-				return {
-					...base,
-					type: field.Type.toLowerCase() as "drumnote[]" | "pianonote[]" | "guitarnote[]",
-					min: field.MinLength,
-					max: field.MaxLength,
-				};
+				return [
+					field.Name,
+					{
+						...base,
+						type: field.Type.toLowerCase() as
+							"drumnote[]" | "pianonote[]" | "guitarnote[]",
+						min: field.MinLength,
+						max: field.MaxLength,
+					},
+				];
 		}
 	}
 
@@ -200,12 +212,12 @@ async function fetchBlockData() {
 		const block = {
 			palette: blockSource.PaletteId,
 			layer: blockSource.Layer,
-			fields: blockSource.Fields.map(mapField),
+			fields: Object.fromEntries(blockSource.Fields.map(mapField)),
 		};
 		blockData.push([id, block]);
 		const palette = paletteData.get(block.palette);
-		if (palette) palette.push({ id, layer: block.layer });
-		else paletteData.set(block.palette, [{ id, layer: block.layer }]);
+		if (palette) palette.push({ blockId: id, layer: block.layer });
+		else paletteData.set(block.palette, [{ blockId: id, layer: block.layer }]);
 	}
 	await fs.writeFile(pathAbs("blockdata.json"), JSON.stringify(blockData));
 	await fs.writeFile(

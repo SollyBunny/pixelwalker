@@ -31,5 +31,5 @@ export const BLOCK_DATA: BlockData = new Map(
 );
 
 export const PALETTE_DATA: PaletteData = new Map(
-	JSON.parse(await fs.readFile(pathAbs("./palettedata"), "utf-8")) as [string, PaletteDatum[]][],
+	JSON.parse(await fs.readFile(pathAbs("./palettedata.json"), "utf-8")) as [string, PaletteDatum[]][],
 );
