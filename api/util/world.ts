@@ -1,8 +1,7 @@
-import { BLOCK_DATA, PALETTE_DATA } from "../data/data.js";
-import { type PaletteDatum } from "../data/types.js";
+import { PALETTE_DATA } from "../data/data.js";
 import { type BlockFieldValue } from "../data/world.js";
 import { type RoomPacket } from "../room.js";
-import { HashMap, hashTuple, hashValue } from "@reactodia/hashmap";
+import { HashMap, hashTuple } from "@reactodia/hashmap";
 import { dequal } from "dequal";
 
 type Pos = { x: number; y: number };
@@ -14,7 +13,7 @@ export type BlockPlacementInfo = {
 };
 
 export function blockPlacementInfoEq(a: BlockPlacementInfo, b: BlockPlacementInfo) {
-    return a.blockId === b.blockId && a.layer === b.layer && dequal(a.fields, b.fields);
+	return a.blockId === b.blockId && a.layer === b.layer && dequal(a.fields, b.fields);
 }
 
 function createBlockBucket() {

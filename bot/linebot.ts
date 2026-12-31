@@ -40,7 +40,7 @@ export class LineBot {
 			help: "Enable or disable linebot (makes blocks slowly dissapear with rainbow pattern)",
 			callback: ({ id, direct }) => {
 				if (this.players.has(id)) {
-                    this.players.delete(id);
+					this.players.delete(id);
 					this.components.reply(id, direct, "linebot disabled");
 				} else {
 					this.players.add(id);
@@ -52,13 +52,13 @@ export class LineBot {
 
 		this.components.room.on("packet", (packet) => {
 			if (packet.$case !== "worldBlockPlacedPacket") return;
-            const data = packet.worldBlockPlacedPacket;
-            if (data.playerId === undefined) return;
-            if (!this.players.has(data.playerId)) return;
+			const data = packet.worldBlockPlacedPacket;
+			if (data.playerId === undefined) return;
+			if (!this.players.has(data.playerId)) return;
 			let patternMatch: { pattern: BlockPlacementInfo[]; index: number } | undefined =
 				undefined;
 			PATTERN_SEARCH_LOOP: for (const pattern of PATTERNS) {
-                for (const [index, block] of pattern.entries()) {
+				for (const [index, block] of pattern.entries()) {
 					if (blockPlacementInfoEq(block, data)) {
 						patternMatch = { pattern, index };
 						break PATTERN_SEARCH_LOOP;
@@ -79,7 +79,10 @@ export class LineBot {
 		for (const entry of this.active) {
 			entry.index -= 1;
 			if (entry.index < 0)
-                placements.add({ blockId: 0, layer: entry.pattern[0].layer, fields: {} }, entry.positions);
+				placements.add(
+					{ blockId: 0, layer: entry.pattern[0].layer, fields: {} },
+					entry.positions,
+				);
 			else placements.add(entry.pattern[entry.index], entry.positions);
 		}
 		for (const packet of placements.packets())
