@@ -22,7 +22,7 @@ export type BlockDatum = {
 					pattern: string;
 			  }
 			| {
-					type: "drumnote[]" | "pianonote[]" | "guitarnote[]";
+					type: "bytes";
 					max: number;
 					min: number;
 			  }

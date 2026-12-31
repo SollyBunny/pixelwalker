@@ -196,8 +196,7 @@ async function fetchBlockData() {
 					field.Name,
 					{
 						...base,
-						type: field.Type.toLowerCase() as
-							"drumnote[]" | "pianonote[]" | "guitarnote[]",
+						type: "bytes",
 						min: field.MinLength,
 						max: field.MaxLength,
 					},
